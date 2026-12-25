@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HobbyGames — Сообщество настольных игр</title>
+<style>
+  :root {
+    --black: #0d0d0d;
+    --black-soft: #161616;
+    --yellow: #ffb300;
+    --orange: #ff8a00;
+    --white: #ffffff;
+    --green: #2e7d32;
+    --green-soft: #43c463;
+    --muted: #b0b0b0;
+    --panel: rgba(18, 18, 18, 0.86);
+    --panel-border: rgba(255, 255, 255, 0.06);
+    --text: #ffffff;
+    --text-soft: #cfcfcf;
+    --surface: #0d0d0d;
+    --surface-soft: #161616;
+    --border: #222;
+  }
+
+  body.light {
+    --black: #f4f1ea;
+    --black-soft: #ffffff;
+    --white: #1a1a1a;
+    --muted: #6b6b6b;
+    --panel: rgba(255, 255, 255, 0.88);
+    --panel-border: rgba(0, 0, 0, 0.08);
+    --text: #1a1a1a;
+    --text-soft: #3a3a3a;
+    --surface: #f4f1ea;
+    --surface-soft: #ffffff;
+    --border: #e0dcd2;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    background: var(--black);
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.7;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255,179,0,0.06), transparent 45%),
+      radial-gradient(circle at 80% 30%, rgba(67,196,99,0.05), transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(255,138,0,0.05), transparent 45%);
+    background-attachment: scroll;
+    transition: background-color .3s ease, color .3s ease;
+  }
+
+  #snow-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 1;
+    transition: opacity .5s ease;
+  }
+  body.light #snow-canvas { opacity: 0.35; }
+
+  .steam-panel {
+    position: relative; z-index: 2;
+    max-width: 1180px; margin: 0 auto;
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-left: 1px solid var(--panel-border);
+    border-right: 1px solid var(--panel-border);
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+    transition: background-color .3s ease;
+  }
+
+  .steam-panel::before, .steam-panel::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 100px;
+    pointer-events: none; z-index: 0;
+  }
+  .steam-panel::before { top: 0; background: linear-gradient(180deg, rgba(0,0,0,0.3), transparent); }
+  .steam-panel::after { bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,0.3), transparent); }
+  body.light .steam-panel::before,
+  body.light .steam-panel::after { opacity: 0.15; }
+
+  .steam-panel > * { position: relative; z-index: 1; }
+  header {
+    background: linear-gradient(180deg,
+      rgba(13,13,13,0.25) 0%,
+      rgba(13,13,13,0.55) 35%,
+      rgba(13,13,13,0.82) 70%,
+      rgba(13,13,13,0.92) 100%);
+    padding: 0 0 24px;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    transition: background .3s ease;
+  }
+  body.light header {
+    background: linear-gradient(180deg,
+      rgba(255,255,255,0.55) 0%,
+      rgba(255,255,255,0.78) 35%,
+      rgba(255,255,255,0.92) 70%,
+      rgba(255,255,255,0.97) 100%);
+  }
+
+  .garland { position: relative; height: 70px; width: 100%; overflow: hidden; }
+  .garland-wire {
+    position: absolute; top: 0; left: -5%; width: 110%; height: 70px;
+    border-bottom: 2px solid #444;
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  }
+  .bulb {
+    position: absolute; width: 18px; height: 24px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    animation: glow 1.8s infinite ease-in-out;
+    will-change: opacity;
+    transform: translateZ(0);
+  }
+  .bulb::before {
+    content: ''; position: absolute; top: -8px; left: 50%;
+    transform: translateX(-50%); width: 6px; height: 8px;
+    background: #555; border-radius: 2px;
+  }
+  .bulb.yellow { background: #ffd54f; box-shadow: 0 0 10px 2px rgba(255,213,79,.7); }
+  .bulb.orange { background: #ff8a00; box-shadow: 0 0 10px 2px rgba(255,138,0,.7); }
+  .bulb.green  { background: #43c463; box-shadow: 0 0 10px 2px rgba(67,196,99,.7); }
+  .bulb.white  { background: #fff;    box-shadow: 0 0 10px 2px rgba(255,255,255,.7); }
+
+  .garland.light-garland {
+    filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.55));
+  }
+
+  .garland.light-garland .garland-wire {
+    border-bottom-color: #8a8a8a;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+  }
+
+  .garland.light-garland .bulb {
+    outline: 1px solid rgba(0, 0, 0, 0.35);
+    outline-offset: 1px;
+  }
+
+  .garland.light-garland::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    pointer-events: none;
+  }
+  @keyframes glow {
+    0%,100% { opacity: 1; }
+    50%     { opacity: .5; }
+  }
+
+  .nav-wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    max-width: 1180px; margin: 0 auto; padding: 0 24px;
+  }
+
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; }
+  .logo img {max-width: 230px;}
+  
+
+  nav ul { display: flex; list-style: none; gap: 26px; }
+  nav a {
+    color: var(--text); text-decoration: none; font-size: 15px;
+    font-weight: 500; transition: color .25s, transform .25s; display: inline-block;
+  }
+  nav a:hover { color: var(--yellow); transform: scale(1.08); }
+
+  /* ===== ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ ===== */
+  .theme-switch { display: flex; align-items: center; gap: 14px; }
+
+  .lamp-switch {
+    position: relative; width: 64px; height: 96px;
+    background: none; border: none; cursor: pointer;
+    padding: 0; outline: none; flex-shrink: 0;
+  }
+
+  .lamp-switch .cord {
+    position: absolute; left: 50%; top: 0;
+    width: 2px; height: 58px;
+    background: repeating-linear-gradient(
+      to bottom,
+      #bfa76a 0px, #bfa76a 4px,
+      #8a7543 4px, #8a7543 8px
+    );
+    transform: translateX(-50%);
+    transition: height .35s ease;
+    border-radius: 1px;
+    box-shadow: 0 0 4px rgba(0,0,0,.4);
+  }
+
+  .lamp-switch .bulb-toggle {
+    position: absolute; left: 50%; top: 52px;
+    width: 22px; height: 30px;
+    transform: translateX(-50%);
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: radial-gradient(circle at 35% 30%, #fff7d6, #ffd54f 60%, #b58a1a 100%);
+    box-shadow: 0 0 12px 4px rgba(255,213,79,.7);
+    transition: all .35s ease;
+    z-index: 2;
+    will-change: transform, box-shadow;
+  }
+
+  .lamp-switch .bulb-toggle::before {
+    content: ''; position: absolute; top: -9px; left: 50%;
+    transform: translateX(-50%); width: 12px; height: 10px;
+    background: linear-gradient(180deg, #6b6b6b, #3a3a3a);
+    border-radius: 3px 3px 2px 2px;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.3);
+  }
+
+  .lamp-switch.off .cord { height: 44px; }
+  .lamp-switch.off .bulb-toggle {
+    top: 38px;
+    background: radial-gradient(circle at 35% 30%, #9a9a9a, #6b6b6b 60%, #444 100%);
+    box-shadow: 0 0 0 0 rgba(0,0,0,0);
+  }
+
+  .lamp-switch:focus-visible .bulb-toggle {
+    outline: 2px solid var(--yellow);
+    outline-offset: 4px;
+  }
+  .lamp-switch:hover .bulb-toggle { transform: translateX(-50%) scale(1.08); }
+
+  .theme-label {
+    font-size: 13px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    user-select: none; min-width: 80px;
+    transition: color .3s ease;
+  }
+
+
+  .container { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+  .section { padding: 70px 0; }
+  .section + .section { border-top: 1px solid #1f1f1f; }
+  body.light .section + .section { border-top: 1px solid var(--border); }
+  .section h2 { font-size: 34px; line-height: 1.2; margin-bottom: 22px; font-weight: 800; }
+  .section h2 .accent { color: var(--yellow); }
+  .section h3 { font-size: 22px; color: var(--yellow); margin: 34px 0 12px; font-weight: 700; }
+  .section p { color: var(--text-soft); font-size: 17px; margin-bottom: 18px; }
+  .section p strong { color: var(--text); }
+
+  .section ul.styled { list-style: none; margin: 18px 0 26px; padding: 0; }
+  .section ul.styled li {
+    position: relative; padding-left: 28px; margin-bottom: 12px;
+    color: var(--text-soft); font-size: 16.5px;
+  }
+  .section ul.styled li::before {
+    content: '◆'; position: absolute; left: 0;
+    color: var(--yellow); font-size: 13px; top: 4px;
+  }
+  .demoImage { justify-self: center; max-width: 75%;}
+  .hero { padding: 80px 0 60px; text-align: left; }
+  .hero .kicker {
+    display: inline-block; color: var(--yellow); font-size: 14px;
+    letter-spacing: 2px; text-transform: uppercase; font-weight: 700;
+    margin-bottom: 18px;
+  }
+  .hero h1 { font-size: 52px; line-height: 1.1; font-weight: 800; margin-bottom: 26px; }
+  .hero h1 .highlight { color: var(--yellow); }
+  .hero p { font-size: 19px; color: var(--text-soft); margin-bottom: 20px; max-width: 700px; }
+  .hero-actions { margin-top: 34px; display: flex; gap: 16px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-block; padding: 15px 34px; font-size: 16px;
+    font-weight: 700; border: none; border-radius: 10px; cursor: pointer;
+    text-decoration: none;
+    transition: transform .25s ease, background-color .25s ease, box-shadow .25s ease, color .25s ease;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--yellow); color: #0d0d0d; }
+  .btn-primary:hover {
+    background: var(--orange); transform: scale(1.06);
+    box-shadow: 0 8px 24px rgba(255,138,0,.45);
+  }
+  .btn-outline { background: transparent; color: var(--text); border: 2px solid var(--yellow); }
+  .btn-outline:hover { background: var(--yellow); color: #0d0d0d; transform: scale(1.06); }
+
+  .quote-block {
+    border-left: 4px solid var(--yellow); padding: 6px 0 6px 24px;
+    margin: 30px 0; font-size: 19px; font-style: italic; color: var(--text);
+  }
+  .quote-block .author {
+    display: block; margin-top: 10px; font-size: 14px;
+    font-style: normal; color: var(--muted);
+  }
+
+  .schedule { margin: 26px 0; border-top: 1px solid #2a2a2a; }
+  body.light .schedule { border-top: 1px solid var(--border); }
+  .schedule-row {
+    display: flex; gap: 24px; padding: 16px 0;
+    border-bottom: 1px solid #2a2a2a; align-items: baseline;
+  }
+  body.light .schedule-row { border-bottom: 1px solid var(--border); }
+  .schedule-row .day { min-width: 230px; color: var(--yellow); font-weight: 700; font-size: 16px; }
+  .schedule-row .what { color: var(--text-soft); font-size: 16px; }
+
+  .booking { padding: 70px 0 90px; }
+  .booking h2 { text-align: left; font-size: 34px; margin-bottom: 12px; }
+  .booking .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 16px; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block; margin-bottom: 8px; font-size: 15px;
+    font-weight: 600; color: var(--text);
+  }
+  .form-group input {
+    width: 100%; padding: 14px 16px;
+    background: rgba(13,13,13,0.85);
+    border: 2px solid #333; border-radius: 10px;
+    color: var(--text); font-size: 16px; font-family: inherit;
+    transition: border-color .25s, box-shadow .25s, background .3s ease, color .3s ease;
+  }
+  body.light .form-group input { background: #ffffff; border-color: #cfcfcf; }
+  .form-group input:focus {
+    outline: none; border-color: var(--yellow);
+    box-shadow: 0 0 0 3px rgba(255,179,0,.15);
+  }
+  .form-group input::placeholder { color: #666; }
+  body.light .form-group input::placeholder { color: #999; }
+
+  .consent {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin: 24px 0 28px; font-size: 14px; color: var(--text-soft); line-height: 1.6;
+  }
+  .consent input[type="checkbox"] {
+    width: 20px; height: 20px; margin-top: 2px;
+    accent-color: var(--yellow); cursor: pointer; flex-shrink: 0;
+  }
+  .consent a { color: var(--yellow); text-decoration: underline; }
+  .consent a:hover { color: var(--orange); }
+
+  .btn-submit { width: 100%; background: var(--yellow); color: #0d0d0d; font-size: 18px; padding: 17px; }
+  .btn-submit:hover {
+    background: var(--orange); transform: scale(1.02);
+    box-shadow: 0 8px 24px rgba(255,138,0,.45);
+  }
+  .btn-submit:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .form-success {
+    display: none; padding: 26px;
+    background: rgba(67,196,99,.1);
+    border: 2px solid var(--yellow); border-radius: 12px;
+    color: #dce6a8; font-size: 17px; font-weight: 600;
+  }
+  body.light .form-success { color: var(--yellow); }
+
+  footer {
+    border-top: 1px solid var(--border);
+    background: rgba(10,10,10,0.9);
+    padding: 50px 0 40px;
+    transition: background .3s ease;
+  }
+  body.light footer { background: rgba(255,255,255,0.9); }
+
+  .footer-grid { display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between; margin-bottom: 30px; }
+  .footer-col h4 {
+    color: var(--yellow); font-size: 15px; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 14px;
+  }
+  .footer-col p, .footer-col a {
+    color: var(--muted); font-size: 15px; text-decoration: none;
+    display: block; margin-bottom: 8px; transition: color .25s, transform .25s;
+  }
+  .footer-col a:hover { color: var(--yellow); transform: translateX(3px); }
+  .footer-bottom {
+    text-align: center; color: #666; font-size: 13px;
+    padding-top: 20px; border-top: 1px solid #1c1c1c;
+  }
+  body.light .footer-bottom { border-top: 1px solid var(--border); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    #snow-canvas { display: none; }
+  }
+
+  @media (max-width: 768px) {
+    .hero h1 { font-size: 36px; }
+    .section h2 { font-size: 27px; }
+    nav ul { gap: 16px; font-size: 14px; }
+    .logo { font-size: 21px; }
+    .logo .die { width: 34px; height: 34px; font-size: 18px; }
+    .schedule-row { flex-direction: column; gap: 4px; }
+    .theme-label { display: none; }
+  }
+  @media (max-width: 560px) {
+    nav ul { display: none; }
+    .hero h1 { font-size: 30px; }
+    .hero p { font-size: 16px; }
+    .section { padding: 50px 0; }
+    .steam-panel { border-left: none; border-right: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow-canvas"></canvas>
+
+<div class="steam-panel">
+
+  <header>
+    <div class="garland" id="garland">
+      <div class="garland-wire"></div>
+    </div>
+
+    <div class="nav-wrap">
+      <div class="logo">
+        <img src="https://hobbygames.ru/image/data/-new/01/news/2026/12/novogodnaja-igra/hg-logo-ng-2.svg" alt="Hobby Games">
+      </div>
+      <nav>
+        <ul>
+          <li><a href="#about">О нас</a></li>
+          <li><a href="#how">Как всё устроено</a></li>
+          <li><a href="#schedule">Мероприятия</a></li>
+          <li><a href="#booking">Забронировать</a></li>
+        </ul>
+      </nav>
+
+      <div class="theme-switch">
+        <button class="lamp-switch" id="lampSwitch" type="button"
+                aria-pressed="true" aria-label="Переключить тему сайта">
+          <span class="cord"></span>
+          <span class="bulb-toggle"></span>
+        </button>
+        <span class="theme-label" id="themeLabel">Тёмная</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <span class="kicker">Сообщество настольных игр </span>
+      <h1>Настольные игры — это <span class="highlight">магия</span>, которая собирает людей за одним столом</h1>
+      <p>HobbyGames — это не только магазин или прокат. Это клуб, куда приходят знакомиться, спорить, смеяться и переживать истории, которые потом вспоминают годами. Мы верим, что лучшие вечера начинаются с фразы: «А давайте сыграем ещё одну партию».</p>
+      <p>У нас 100+ игр, опытные ведущие и уютный зал, где пахнет какао и свечами. Приходите — мы найдём игру под вашу компанию, даже если вы никогда раньше не бросали кубики.</p>
+      <div class="hero-actions">
+        <a href="#booking" class="btn btn-primary">Забронировать стол</a>
+        <a href="#about" class="btn btn-outline">Узнать больше</a>
+      </div>
+    </section>
+    <section class="section" id="about">
+      <div class="container">
+        <h2>Что такое <span class="accent">HobbyGames</span></h2>
+        <img src="https://hobbygames.ru/image/cache/hobbygames_beta/data/hobbygames/contacts/Omsk/Gercena/3-1024x1024.jpg" alt="HobbyGames" class="demoImage">
+        <p>В наших магазинах можно не только купить игры, но и попробовать их перед покупкой или сыграть в те, для которых дома не хватает места.</p>
+        <p>В наших клубах есть столы, игровые поля, наборы для покраски миниатюр и другие принадлежности, некоторые площадки вмещают до 25 человек.</p>
+        <p>Участники могут приносить свои игры или играть в игры из библиотеки магазина, если возникнут трудности наши консультанты с радостью помогут с правилами.</p>
+
+        <div class="quote-block">
+          «Настолки - это единственный способ легально поссориться с друзьями и через час обниматься как ни в чём не бывало».
+          <span class="author">- возможная цитата из-за одного нашего стола</span>
+        </div>
+
+        <h3>Наши принципы</h3>
+        <ul class="styled">
+          <li>Для всех - мы объясняем правила с нуля и терпеливо отвечаем на вопросы.</li>
+          <li>Честная атмосфера: у нас не спорят до хрипоты, а обсуждают и смеются.</li>
+          <li>Каждый вечер - новая история, а не просто партия в любимую игру.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="container">
+        <h2>Как всё <span class="accent">устроено</span></h2>
+        <p>Мы стараемся, чтобы первый визит прошёл максимально просто. Вот что происходит, когда вы приходите к нам.</p>
+        <h3>1. Вы бронируете стол</h3>
+        <p>Оформляете бронь через сайт. Мы уточняем, сколько вас человек, во что вы хотите поиграть.</p>
+        <h3>2. Вы играете в своё удовольствие</h3>
+        <p>В зале тихо, светло и уютно. Можно принести свою еду и напитки. Играете столько, сколько хотите на арендованом столе, вплоть до закрытия - никто не подгоняет.</p>
+        <h3>3. Уходите с новыми планами</h3>
+        <p>На прощание мы подскажем, какие игры стоит попробовать в следующий раз, и расскажем о ближайших событиях - турнирах, вечерах настольных новинок и тематических встречах.</p>
+      </div>
+    </section>
+
+    <section class="section" id="schedule">
+      <div class="container">
+        <h2>Наши мероприятия</h2>
+        <div class="schedule">
+          <div class="schedule-row"><div class="day">Игротеки и обучающие игры</div><div class="what">Регулярные бесплатные или недорогие игры, подходящие для новичков.</div></div>
+          <div class="schedule-row"><div class="day">Тематические вечера и турниры</div><div class="what">Турниры по «Берсерку», Magic: The Gathering, Dungeons & Dragons, а также ночные игровые сессии.</div></div>
+          <div class="schedule-row"><div class="day">Мастер-классы</div><div class="what">Обучение покраске миниатюр, подходит для тех, кто хочет попробовать хобби.</div></div>
+          <div class="schedule-row"><div class="day">Тематические активности</div><div class="what">Например, конкурсы костюмов, ретро-игры, кинопоказы и другие.</div></div>
+    </section>
+
+    <section class="booking container" id="booking">
+      <h2>Забронируйте <span class="accent">стол</span></h2>
+      <p class="subtitle">Оставьте заявку — мы свяжемся с вами в течение дня, уточним детали и подтвердим бронь. Это бесплатно.</p>
+
+      <form id="bookingForm">
+        <div class="form-group">
+          <label for="name">Ваше имя</label>
+          <input type="text" id="name" name="name" placeholder="Иван Иванов" required>
+        </div>
+        <div class="form-group">
+          <label for="phone">Телефон</label>
+          <input type="tel" id="phone" name="phone"
+                placeholder="+7 (999) 123-45-67"
+                inputmode="numeric"
+                maxlength="18"
+                required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Пароль</label>
+          <input type="password" id="password" name="password" placeholder="Введите пароль" required
+                 autocomplete="new-password" onpaste="return false;" oncopy="return false;" oncut="return false;">
+        </div>
+        <div class="consent">
+          <input type="checkbox" id="consent" name="consent" required>
+          <label for="consent">
+            Я согласен(на) на обработку персональных данных и принимаю
+            <a href="https://hobbyworld.group/politika-konfidencialnosti" target="_blank">политику конфиденциальности</a>.
+          </label>
+        </div>
+        <button type="submit" class="btn btn-submit" id="submitBtn">Забронировать стол</button>
+      </form>
+
+      <div class="form-success" id="formSuccess">
+        Желаем удачной игры!!!
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>HobbyGames</h4>
+          <p>Сообщество настольных игр</p>
+          <p>Собираем людей за одним столом с 2019 года.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Контакты</h4>
+          <a id="tel-footer">+7 (999) 123-45-67</a>
+          <a href="https://vk.ru/hobby_games">Наша страница во ВКонтакте</a>
+          <p>г. Омск, ул. Герцена, д. 1 </p>
+        </div>
+        <div class="footer-col">
+          <h4>Разделы</h4>
+          <a href="#about">О нас</a>
+          <a href="#how">Как всё устроено</a>
+          <a href="#schedule">Мероприятия</a>
+          <a href="#booking">Забронировать стол</a>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2024 HobbyGames. Все права защищены.</div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+/* ===== Гирлянда ===== */
+(function () {
+  const garland = document.getElementById('garland');
+  const colors = ['yellow', 'orange', 'green', 'white'];
+  const count = 20;
+  for (let i = 0; i < count; i++) {
+    const bulb = document.createElement('div');
+    bulb.className = 'bulb ' + colors[i % colors.length];
+    const t = i / (count - 1);
+    const x = t * 100;
+    const arc = Math.sin(t * Math.PI) * 28;
+    bulb.style.left = x + '%';
+    bulb.style.top = (14 + arc) + 'px';
+    bulb.style.animationDelay = (i * 0.15) + 's';
+    garland.appendChild(bulb);
+  }
+})();
+
+/* ===== Снег: оптимизированная версия ===== */
+(function () {
+  const canvas = document.getElementById('snow-canvas');
+  if (!canvas) return;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    canvas.style.display = 'none';
+    return;
+  }
+
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let W = 0, H = 0, flakes = [], rafId = null, running = true;
+  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+
+  const flakeSprite = document.createElement('canvas');
+  flakeSprite.width = flakeSprite.height = 8;
+  (function () {
+    const c = flakeSprite.getContext('2d');
+    const g = c.createRadialGradient(4, 4, 0, 4, 4, 4);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(4, 4, 4, 0, Math.PI * 2); c.fill();
+  })();
+
+  function resize() {
+    W = Math.floor(window.innerWidth  * DPR);
+    H = Math.floor(window.innerHeight * DPR);
+    canvas.width = W;
+    canvas.height = H;
+    canvas.style.width  = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function createFlakes() {
+    flakes = [];
+    const count = Math.min(Math.floor(window.innerWidth / 22), 80);
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 2.2 + 0.8,
+        speed: Math.random() * 0.7 + 0.3,
+        drift: Math.random() * 0.5 - 0.25,
+        opacity: Math.random() * 0.5 + 0.3
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (const f of flakes) {
+      ctx.globalAlpha = f.opacity;
+      ctx.drawImage(flakeSprite, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+      f.y += f.speed;
+      f.x += f.drift;
+      if (f.y > window.innerHeight) { f.y = -5; f.x = Math.random() * window.innerWidth; }
+      if (f.x < 0) f.x = window.innerWidth;
+      if (f.x > window.innerWidth) f.x = 0;
+    }
+    ctx.globalAlpha = 1;
+    if (running) rafId = requestAnimationFrame(draw);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      running = false;
+      cancelAnimationFrame(rafId);
+    } else if (!running) {
+      running = true;
+      draw();
+    }
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      resize();
+      createFlakes();
+    }, 150);
+  });
+
+  resize();
+  createFlakes();
+  draw();
+})();
+
+(function () {
+  const form = document.getElementById('bookingForm');
+  const success = document.getElementById('formSuccess');
+  const submitBtn = document.getElementById('submitBtn');
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Отправляем...';
+
+    setTimeout(function () {
+      form.style.display = 'none';
+      success.style.display = 'block';
+
+      window.open('https://hobbygames.ru/omsk-gercena', '_blank');
+    }, 700);
+  });
+
+  const passwordField = document.getElementById('password');
+  passwordField.addEventListener('paste', function (e) {
+    e.preventDefault(); return false;
+  });
+})();
+
+(function () {
+  const btn = document.getElementById('lampSwitch');
+  const label = document.getElementById('themeLabel');
+  const garland = document.getElementById('garland');
+
+  function applyTheme(light) {
+    document.body.classList.toggle('light', light);
+    btn.classList.toggle('off', !light);
+    btn.setAttribute('aria-pressed', light ? 'false' : 'true');
+    label.textContent = light ? 'Светлая' : 'Тёмная';
+
+    if (garland) garland.classList.toggle('light-garland', light);
+
+    try { localStorage.setItem('hg-theme', light ? 'light' : 'dark'); } catch (e) {}
+  }
+
+  let saved = 'dark';
+  try { saved = localStorage.getItem('hg-theme') || 'dark'; } catch (e) {}
+  applyTheme(saved === 'light');
+
+  btn.addEventListener('click', function () {
+    const isLight = document.body.classList.contains('light');
+    applyTheme(!isLight);
+  });
+})();
+
+document.getElementById('phone').addEventListener('input', function () {
+  let d = this.value.replace(/\D/g, '');
+  if (d.startsWith('8')) d = '7' + d.slice(1);
+  if (!d.startsWith('7')) d = '7' + d;
+  d = d.slice(0, 11);
+  let r = '+7';
+  if (d.length > 1) r += ' (' + d.slice(1, 4);
+  if (d.length >= 4) r += ')';
+  if (d.length > 4) r += ' ' + d.slice(4, 7);
+  if (d.length > 7) r += '-' + d.slice(7, 9);
+  if (d.length > 9) r += '-' + d.slice(9, 11);
+  this.value = d.length === 1 ? '' : r;
+});
+
+document.getElementById("tel-footer").addEventListener('click', function(event) {
+  navigator.clipboard.writeText("+79991234567");
+});
+</script>
+
+</body>
+</html>
